@@ -1,0 +1,62 @@
+#!/bin/bash
+# y2mate - save a video as MP4 or MP3 from the terminal (uses yt-dlp + ffmpeg).
+set -euo pipefail
+
+OUT="${Y2MATE_DIR:-$HOME/Downloads}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  y2mate                       interactive: asks for link, format and quality
+  y2mate URL [mp4] [QUALITY]   QUALITY: 360, 480, 720, 1080 (default) or best
+  y2mate URL mp3
+
+Files go to ~/Downloads (set Y2MATE_DIR to change this).
+Only save videos you own or have permission to download.
+USAGE
+}
+
+die() { echo "Error: $*" >&2; exit 1; }
+
+case "${1:-}" in -h|--help) usage; exit 0 ;; esac
+
+missing=""
+for tool in yt-dlp ffmpeg; do
+  command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+done
+[ -z "$missing" ] || die "missing:$missing
+Install Homebrew from https://brew.sh, then run: brew install yt-dlp ffmpeg"
+
+url="${1:-}"; format="${2:-}"; quality="${3:-}"
+
+if [ -z "$url" ]; then
+  echo "=== Y2mate: video to MP4 or MP3 ==="
+  read -r -p "Video link: " url
+  read -r -p "Format, mp4 or mp3 [mp4]: " format
+  if [ "${format:-mp4}" = mp4 ]; then
+    read -r -p "Quality, 360/480/720/1080/best [1080]: " quality
+  fi
+fi
+
+format="${format:-mp4}"; quality="${quality:-1080}"; quality="${quality%p}"
+
+case "$url" in http://*|https://*) ;; *) die "please give a full link starting with https://" ;; esac
+
+args=(--no-playlist -P "$OUT")
+case "$format" in
+  mp3)
+    args+=(-o "%(title).150B [%(id)s].%(ext)s" -f "ba/b" -x --audio-format mp3 --audio-quality 0) ;;
+  mp4)
+    # Prefer H.264/AAC so the file plays in QuickTime and on phones and TVs.
+    case "$quality" in
+      best) args+=(-f "bv*+ba/b" -S "res,vcodec:h264,acodec:aac") ;;
+      360|480|720|1080) args+=(-f "bv*+ba/b" -S "res:$quality,vcodec:h264,acodec:aac") ;;
+      *) die "quality must be 360, 480, 720, 1080 or best" ;;
+    esac
+    # Height in the name keeps different qualities from clashing.
+    args+=(-o "%(title).150B [%(id)s] %(height)sp.%(ext)s" --merge-output-format mp4 --remux-video mp4) ;;
+  *) die "format must be mp4 or mp3" ;;
+esac
+
+yt-dlp "${args[@]}" -- "$url"
+echo "Done. Saved in $OUT"
