@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Y2mate for Terminal: save videos as MP4 or MP3 on a Mac</title>
+<meta name="description" content="A free terminal tool for Mac that saves videos you have permission to download as MP4 or MP3, in up to HD quality.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="index.html">Y2mate for Terminal</a>
+  <a href="youtube-video-downloader-uk.html">UK guide</a>
+  <a href="https://github.com/aliyankhaliq32-web/Y2mate">GitHub</a>
+</div></header>
+<main class="wrap">
+<section class="hero">
+  <h1>Save a video as MP4 or MP3 from your Mac's terminal</h1>
+  <p class="lead">Paste a link, choose a format and copy the command. The video goes straight to your Downloads folder, with no adverts or pop-ups.</p>
+  <div class="builder">
+    <div class="fields">
+      <div class="url"><label for="url">Video link</label>
+        <input id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" aria-describedby="status"></div>
+      <div><label for="format">Format</label>
+        <select id="format"><option value="mp4">MP4 video</option><option value="mp3">MP3 audio</option></select></div>
+      <div><label for="quality">Quality</label>
+        <select id="quality"><option value="360">360p</option><option value="480">480p</option><option value="720">720p HD</option><option value="1080" selected>1080p HD</option><option value="best">Best available</option></select></div>
+    </div>
+    <div class="out"><code class="cmd" id="cmd">./y2mate</code><button id="copy" type="button">Copy command</button></div>
+    <p class="status" id="status" role="status">Without a link, the tool asks you for one when it starts.</p>
+  </div>
+</section>
+<section class="split">
+  <div>
+    <h2>Set it up once</h2>
+    <p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. Then run these in Terminal:</p>
+<pre><code>brew install yt-dlp ffmpeg
+git clone https://github.com/aliyankhaliq32-web/Y2mate.git
+cd Y2mate</code></pre>
+    <p>Run the command from the top of this page in that same folder.</p>
+  </div>
+  <div>
+    <h2>Which option to pick</h2>
+    <table>
+      <tr><th scope="row">MP3</th><td>Sound only. Good for talks and podcasts.</td></tr>
+      <tr><th scope="row">360p or 480p</th><td>Small files for a phone.</td></tr>
+      <tr><th scope="row">720p</th><td>Clear picture, moderate size.</td></tr>
+      <tr><th scope="row">1080p</th><td>Best for laptops and TVs.</td></tr>
+    </table>
+    <p>If a video isn't available in the size you choose, you get the closest one.</p>
+  </div>
+</section>
+<section class="split">
+  <div>
+    <h2>Only save what you're allowed to</h2>
+    <p>Use it for your own videos, public domain or Creative Commons work, or videos you have permission to copy. YouTube's Terms of Service restrict third-party downloaders, even for videos like these.</p>
+  </div>
+  <div>
+    <h2>New to downloading videos?</h2>
+    <p>The guide explains formats, safety and what UK copyright law says, in plain English.</p>
+    <p><a href="youtube-video-downloader-uk.html">Read the UK guide</a></p>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">An independent project, not connected to Y2mate.com. This page doesn't download videos or send your link anywhere.</div></footer>
+<script>
+const $ = id => document.getElementById(id);
+const url = $('url'), format = $('format'), quality = $('quality'), cmd = $('cmd'), copy = $('copy'), status = $('status');
+function update() {
+  const link = url.value.trim();
+  quality.disabled = format.value === 'mp3';
+  let ok = !link;
+  if (link) {
+    try { ok = /^https?:$/.test(new URL(link).protocol) && !/\s/.test(link); } catch { ok = false; }
+  }
+  copy.disabled = !ok;
+  url.setAttribute('aria-invalid', String(!ok));
+  if (!ok) {
+    cmd.textContent = './y2mate';
+    status.textContent = 'Enter the full link, starting with https://';
+  } else if (!link) {
+    cmd.textContent = './y2mate';
+    status.textContent = 'Without a link, the tool asks you for one when it starts.';
+  } else {
+    // Single quotes stop the shell from interpreting characters in the link.
+    const safe = "'" + link.replace(/'/g, "'\\''") + "'";
+    cmd.textContent = './y2mate ' + safe + ' ' + format.value + (format.value === 'mp4' ? ' ' + quality.value : '');
+    status.textContent = 'Ready. Paste this into Terminal, in the Y2mate folder.';
+  }
+}
+[url, format, quality].forEach(el => el.addEventListener('input', update));
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(cmd.textContent);
+    status.textContent = 'Copied.';
+  } catch {
+    getSelection().selectAllChildren(cmd);
+    status.textContent = 'Press Cmd + C to copy the selected command.';
+  }
+});
+update();
+</script>
+</body>
+</html>
